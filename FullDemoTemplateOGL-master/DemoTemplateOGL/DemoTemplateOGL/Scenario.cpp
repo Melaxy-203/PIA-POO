@@ -1,3 +1,4 @@
+#include <cmath>
 #include "Scenario.h"
 #ifdef __linux__
 #define ZeroMemory(x,y) memset(x,0,y)
