@@ -1,307 +1,207 @@
 #include "Scenario.h"
-#ifdef __linux__ 
+#ifdef __linux__
 #define ZeroMemory(x,y) memset(x,0,y)
 #define wcscpy_s(x,y,z) wcscpy(x,z)
 #define wcscat_s(x,y,z) wcscat(x,z)
 #endif
 
 Scenario::Scenario(Camera *cam) {
-    glm::vec3 translate;
-	glm::vec3 scale;
+    glm::vec3 translate(0.0f, 0.0f, 3.0f);
+    glm::vec3 scale(0.25f, 0.25f, 0.25f);
     Model* model = new Model("models/Cube/Cube.obj", cam);
-	translate = glm::vec3(0.0f, 0.0f, 3.0f);
-	scale = glm::vec3(0.25f, 0.25f, 0.25f);	// it's a bit too big for our scene, so scale it down
-	model->setScale(&scale);
-	model->setTranslate(&translate);
-	model->setNextTranslate(&translate);
-	InitGraph(model);
+    model->setScale(&scale);
+    model->setTranslate(&translate);
+    model->setNextTranslate(&translate);
+    InitGraph(model);
 }
+
 Scenario::Scenario(Model *camIni) {
     InitGraph(camIni);
 }
+
 void Scenario::InitGraph(Model *main) {
-    float matAmbient[] = { 1,1,1,1 };
-	float matDiff[] = { 1,1,1,1 };
-	angulo = 0;
-	camara = main;
-	//creamos el objeto skydome
-	sky = new SkyDome(32, 32, 20, (WCHAR*)L"skydome/cielo_noche.jpg", main->cameraDetails);
-	//creamos el terreno
-	terreno = new Terreno((WCHAR*)L"skydome/terreno-prueba2.jpg", (WCHAR*)L"skydome/texterr.jpg", 400, 400, main->cameraDetails);
-	water = new Water((WCHAR*)L"textures/terreno.bmp", (WCHAR*)L"textures/water.bmp", 20, 20, camara->cameraDetails);
-	glm::vec3 translate;
-	glm::vec3 scale;
-	glm::vec3 rotation;
-	translate = glm::vec3(0.0f, 20.0f, 30.0f);
-	water->setTranslate(&translate);
-	// load models
-	// -----------
-	ourModel.emplace_back(main);
-	Model* model;
-	//model = new Model("models/fogata/fogata.obj", main->cameraDetails);
-	//translate = glm::vec3(0.0f, 10.0f, 25.0f);
-	//model->setTranslate(&translate);
-	//model->setNextTranslate(&translate);
-	//rotation = glm::vec3(1.0f, 0.0f, 0.0f); //rotation X
-	//model->setNextRotX(45); // 45� rotation
-	//ourModel.emplace_back(model);
+    angulo = 0.0f;
+    camara = main;
+    monster = NULL;
+    exitMarker = NULL;
+    water = NULL;
+    gameState = 0;
 
-	ModelAttributes m;
-	Model *pez = new Model("models/pez/pez.obj", main->cameraDetails);
-	translate = glm::vec3(0.0f, terreno->Superficie(0.0f, 50.0f), 50.0f);
-	pez->setNextTranslate(&translate);
-	pez->setTranslate(&translate);
-	ourModel.emplace_back(pez);
-	model = CollitionBox::GenerateAABB(m.translate, pez->AABBsize, main->cameraDetails);
-	m.hitbox = model;
-	pez->getModelAttributes()->push_back(m);
-	translate.x = 5;
-	pez->setTranslate(&translate, pez->getModelAttributes()->size()-1);
-	pez->setNextTranslate(&translate, pez->getModelAttributes()->size()-1);
-	model = CollitionBox::GenerateAABB(m.translate, pez->AABBsize, main->cameraDetails);
-	m.hitbox = model; // Le decimos al ultimo ModelAttribute que tiene un hitbox asignado
-	pez->getModelAttributes()->push_back(m);
-	translate.x = 10;
-	pez->setTranslate(&translate, pez->getModelAttributes()->size()-1);
-	pez->setNextTranslate(&translate, pez->getModelAttributes()->size()-1);
+    sky = new SkyDome(32, 32, 20, (WCHAR*)L"skydome/cielo_noche.jpg", main->cameraDetails);
+    terreno = new Terreno((WCHAR*)L"skydome/terreno-prueba2.jpg",
+                          (WCHAR*)L"skydome/texterr.jpg", 400, 400, main->cameraDetails);
 
-	model = new Model("models/dancing_vampire/dancing_vampire.dae", main->cameraDetails);
-	translate = glm::vec3(0.0f, terreno->Superficie(0.0f, 60.0f), 60.0f);
-	scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
-	model->setTranslate(&translate);
-	model->setNextTranslate(&translate);
-	model->setScale(&scale);
-	model->setNextRotY(90);
-	ourModel.emplace_back(model);
-	try{
-		std::vector<Animation> animations = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
-		std::vector<Animation> animation = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
-		std::move(animation.begin(), animation.end(), std::back_inserter(animations));
-		for (Animation animation : animations)
-			model->setAnimator(Animator(animation));
-		model->setAnimation(1);
-	}catch(...){
-		ERRORL("Could not load animation!", "ANIMACION");
-	}
+    ourModel.emplace_back(main);
 
-	Model* silly = new Model("models/Silly_Dancing/Silly_Dancing.fbx", main->cameraDetails);
-	translate = glm::vec3(10.0f, terreno->Superficie(10.0f, 60.0f) , 60.0f);
-	scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
-	silly->setTranslate(&translate);
-	silly->setNextTranslate(&translate);
-	silly->setScale(&scale);
-	silly->setNextRotY(180);
-	ourModel.emplace_back(silly);
-	try{
-		std::vector<Animation> animations = Animation::loadAllAnimations("models/Silly_Dancing/Silly_Dancing.fbx", silly->GetBoneInfoMap(), silly->getBonesInfo(), silly->GetBoneCount());
-		for (Animation animation : animations)
-			silly->setAnimator(Animator(animation));
-		silly->setAnimation(0);
-	}catch(...){
-		ERRORL("Could not load animation!", "ANIMACION");
-	}
-	model = CollitionBox::GenerateAABB(translate, silly->AABBsize, main->cameraDetails);
-	m.hitbox = model; // Le decimos al ultimo ModelAttribute que tiene un hitbox asignado
-	silly->getModelAttributes()->push_back(m);
-	translate.x += 10;
-	silly->setTranslate(&translate, silly->getModelAttributes()->size()-1);
-	silly->setNextTranslate(&translate, silly->getModelAttributes()->size()-1);
-	silly->setScale(&scale, silly->getModelAttributes()->size()-1);
-	silly->setNextRotY(180, silly->getModelAttributes()->size()-1);
-	silly->setRotY(180, silly->getModelAttributes()->size()-1);
-	// Import model and clone with bones and animations
-	model = new Model("models/Silly_Dancing/Silly_Dancing.fbx", main->cameraDetails);
-	translate = glm::vec3(30.0f, terreno->Superficie(30.0f, 60.0f) , 60.0f);
-	scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
-	model->name = "Silly_Dancing1";
-	model->setTranslate(&translate);
-	model->setNextTranslate(&translate);
-	model->setScale(&scale);
-	model->setNextRotY(180);
-	ourModel.emplace_back(model);
-	// Para clonar la animacion se eliminan los huesos del modelo actual y se copian los modelos y animators
-	model->GetBoneInfoMap()->clear();
-	model->getBonesInfo()->clear();
-	*model->GetBoneInfoMap() = *silly->GetBoneInfoMap();
-	*model->getBonesInfo() = *silly->getBonesInfo();
-	model->setAnimator(silly->getAnimator());
+    // Monstruo provisional: modelo animado incluido en la plantilla.
+    monster = new Model("models/dancing_vampire/dancing_vampire.dae", main->cameraDetails);
+    glm::vec3 monsterPos(0.0f, terreno->Superficie(0.0f, 48.0f), 48.0f);
+    glm::vec3 monsterScale(0.02f, 0.02f, 0.02f);
+    monster->setTranslate(&monsterPos);
+    monster->setNextTranslate(&monsterPos);
+    monster->setScale(&monsterScale);
+    monster->setNextRotY(180.0f);
+    ourModel.emplace_back(monster);
+    try {
+        std::vector<Animation> animations = Animation::loadAllAnimations(
+            "models/dancing_vampire/dancing_vampire.dae",
+            monster->GetBoneInfoMap(), monster->getBonesInfo(), monster->GetBoneCount());
+        for (Animation animation : animations)
+            monster->setAnimator(Animator(animation));
+        if (!animations.empty())
+            monster->setAnimation(0);
+    } catch (...) {
+        ERRORL("Could not load monster animation!", "ANIMACION");
+    }
 
-	model = model->clone();
-	translate = glm::vec3(30.0f, terreno->Superficie(30.0f, 80.0f) , 80.0f);
-	scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
-	model->name = "Silly_Dancing_cloned";
-	model->setTranslate(&translate);
-	model->setNextTranslate(&translate);
-	model->setScale(&scale);
-	model->setNextRotY(180);
-	ourModel.emplace_back(model);
+    // Zona de escape provisional, construida con un modelo 3D de la plantilla.
+    exitMarker = new Model("models/Cube/Cube.obj", main->cameraDetails);
+    glm::vec3 exitPos(5.0f, terreno->Superficie(5.0f, 125.0f) + 0.4f, 125.0f);
+    glm::vec3 exitScale(5.0f, 0.35f, 5.0f);
+    exitMarker->setTranslate(&exitPos);
+    exitMarker->setNextTranslate(&exitPos);
+    exitMarker->setScale(&exitScale);
+    exitMarker->lightColor = glm::vec3(0.25f, 2.5f, 0.35f);
+    exitMarker->ignoreAABB = true;
+    ourModel.emplace_back(exitMarker);
 
-	//	model = new Model("models/IronMan.obj", main->cameraDetails);
-//	translate = glm::vec3(0.0f, 20.0f, 30.0f);
-//	scale = glm::vec3(0.025f, 0.025f, 0.025f);	// it's a bit too big for our scene, so scale it down
-//	model->setScale(&scale);
-//	model->setTranslate(&translate);
-//	ourModel.emplace_back(model);
-	model = new Model("models/backpack/backpack.obj", main->cameraDetails, false, false);
-	translate = glm::vec3(20.0f, terreno->Superficie(20.0f, 0.0f) + 2, 0.0f);
-	scale = glm::vec3(1.0f, 1.0f, 1.0f);	// it's a bit too big for our scene, so scale it down
-	model->setTranslate(&translate);
-	model->setNextTranslate(&translate);
-	model->setScale(&scale);
-	ourModel.emplace_back(model);
-	model->lightColor = glm::vec3(10,0,0);
-	model = new CollitionBox(60.0f, 15.0f, 10.0f, 10, 10, 10, main->cameraDetails);
-	scale = glm::vec3(1.0f, 1.0f, 1.0f);	// it's a bit too big for our scene, so scale it down
-	model->setNextTranslate(model->getTranslate());
-	model->setScale(&scale);
-	ourModel.emplace_back(model);
-	
+    createForest();
+    std::wstring objective(L"Encuentra la salida. No dejes de mirar al monstruo.");
+    ourText.emplace_back(new Texto(objective, 0.30, 0, 0, SCR_HEIGHT, 0, main->cameraDetails));
+}
 
-	inicializaBillboards();
-	std::wstring prueba(L"Esta es una prueba");
-	ourText.emplace_back(new Texto(prueba, 0.30, 0, 0, SCR_HEIGHT, 0, model->cameraDetails));
-	billBoard2D.emplace_back(new Billboard2D((WCHAR*)L"billboards/awesomeface.png", 6, 6, 100, 200, 0, camara->cameraDetails));
-	scale = glm::vec3(100.0f, 100.0f, 0.0f);	// it's a bit too big for our scene, so scale it down
-	billBoard2D.back()->setScale(&scale);
-	}
+void Scenario::createForest() {
+    // Arboles 3D sencillos hechos con el cubo de la plantilla.
+    // Cada arbol es un tronco y una copa; se pueden reemplazar por modelos propios.
+    const float positions[][2] = {
+        {-18,-8},{-12,4},{-22,18},{-10,28},{-24,40},{-13,52},
+        {-25,66},{-14,78},{-22,94},{-12,108},
+        {18,-12},{13,2},{25,15},{14,28},{23,40},{12,55},
+        {24,68},{14,82},{25,96},{13,110},
+        {-35,20},{35,34},{-34,58},{34,76},{-32,100},{34,115}
+    };
+    for (const auto& p : positions) {
+        float x = p[0], z = p[1];
+        float ground = terreno->Superficie(x, z);
+        Model* trunk = new Model("models/Cube/Cube.obj", camara->cameraDetails);
+        glm::vec3 trunkPos(x, ground + 2.0f, z);
+        glm::vec3 trunkScale(0.65f, 2.0f, 0.65f);
+        trunk->setTranslate(&trunkPos);
+        trunk->setNextTranslate(&trunkPos);
+        trunk->setScale(&trunkScale);
+        trunk->lightColor = glm::vec3(0.75f, 0.48f, 0.22f);
+        trunk->ignoreAABB = true;
+        ourModel.emplace_back(trunk);
+
+        Model* crown = new Model("models/Cube/Cube.obj", camara->cameraDetails);
+        glm::vec3 crownPos(x, ground + 5.0f, z);
+        glm::vec3 crownScale(2.4f, 2.8f, 2.4f);
+        crown->setTranslate(&crownPos);
+        crown->setNextTranslate(&crownPos);
+        crown->setScale(&crownScale);
+        crown->lightColor = glm::vec3(0.22f, 1.0f, 0.28f);
+        crown->ignoreAABB = true;
+        ourModel.emplace_back(crown);
+    }
+}
 
 void Scenario::inicializaBillboards() {
-	float ye = terreno->Superficie(0, 0) + 3;
-	Billboard *arbol = new Billboard((WCHAR*)L"billboards/Arbol.png", 6, 6, 0, ye, 0, camara->cameraDetails);
-	billBoard.emplace_back(arbol);
-	ModelAttributes mAttr;
-	glm::vec3 pos(5, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
-	pos = glm::vec3(10, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
-	pos = glm::vec3(-10, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
-
-	ye = terreno->Superficie(-9, -15) + 4;
-	billBoard.emplace_back(new Billboard((WCHAR*)L"billboards/Arbol3.png", 8, 8, -9, ye, -15, camara->cameraDetails));
-
-	BillboardAnimation *billBoardAnimated = new BillboardAnimation();
-	ye = terreno->Superficie(5, -5) + 3;
-	for (int frameArbol = 1; frameArbol < 4; frameArbol++){
-		wchar_t textura[50] = {L"billboards/Arbol"};
-		if (frameArbol != 1){
-			wchar_t convert[25];
-			swprintf(convert, 25, L"%d", frameArbol);
-			wcscat_s(textura, 50, convert);
-		}
-		wcscat_s(textura, 50, L".png");
-		billBoardAnimated->pushFrame(new Billboard((WCHAR*)textura, 6, 6, 5, ye, -5, camara->cameraDetails));		
-	}
-	billBoardAnim.emplace_back(billBoardAnimated);
+    // El prototipo utiliza arboles 3D para que puedan sustituirse por modelos propios.
 }
 
-	//el metodo render toma el dispositivo sobre el cual va a dibujar
-	//y hace su tarea ya conocida
+void Scenario::updateObjectiveText(const std::wstring& message) {
+    if (!ourText.empty())
+        ourText[0]->initTexto((WCHAR*)message.c_str());
+}
+
+int Scenario::update() {
+    if (gameState == 0 && monster != NULL) {
+        glm::vec3 playerPos = *camara->getTranslate();
+        glm::vec3 monsterPos = *monster->getTranslate();
+        glm::vec3 toPlayer = playerPos - monsterPos;
+        float distance = glm::length(toPlayer);
+
+        // El monstruo solo queda inmovil cuando esta en el campo de vision.
+        glm::vec3 view = camara->cameraDetails->getFront();
+        glm::vec3 toMonster = monsterPos - camara->cameraDetails->getPosition();
+        if (glm::length(toMonster) > 0.001f)
+            toMonster = glm::normalize(toMonster);
+        float lookingDot = glm::dot(glm::normalize(view), toMonster);
+        bool isBeingWatched = (lookingDot > 0.82f && distance > 9.0f);
+
+        if (distance < 2.6f) {
+            gameState = 1;
+            updateObjectiveText(L"TE ATRAPO. Reinicia para intentarlo otra vez.");
+        } else if (playerPos.z >= 120.0f && glm::abs(playerPos.x - 5.0f) < 7.0f) {
+            gameState = 2;
+            updateObjectiveText(L"ESCAPASTE DEL BOSQUE. Prototipo completado.");
+        } else if (!isBeingWatched && distance > 2.6f) {
+            glm::vec3 direction = glm::normalize(toPlayer);
+            float step = (float)(0.30 * gameTime.deltaTime / 100.0);
+            monsterPos += direction * step;
+            monsterPos.y = terreno->Superficie(monsterPos.x, monsterPos.z);
+            monster->setNextTranslate(&monsterPos);
+            monster->setNextRotY(glm::degrees(atan2(direction.x, direction.z)) + 180.0f);
+        } else {
+            monster->setNextTranslate(monster->getTranslate());
+        }
+    }
+
+    return Scene::update();
+}
+
 Scene* Scenario::Render() {
-	clearScreen();
+    clearScreen();
+    if (animacion > 10.0f) {
+        for (BillboardAnimation *b : billBoardAnim)
+            b->nextAnimation();
+        animacion = 0.0f;
+    } else {
+        animacion += (float)(gameTime.deltaTime / 100.0);
+    }
 
-	if (this->animacion > 10) { // Timer se ejecuta cada 1000/30 = 33.333 ms
-		for (BillboardAnimation *b : billBoardAnim){
-			b->nextAnimation();
-		}
-		this->animacion = 0;
-	} else {
-		animacion = animacion + (1 * gameTime.deltaTime/100);
-	}
-	// Decimos que dibuje la media esfera
-	sky->Draw();
-	// Ahora el terreno
-	terreno->Draw();
-	water->Draw();
-	// Dibujamos cada billboard que este cargado en el arreglo de billboards.
-	for (int i = 0; i < billBoard.size(); i++)
-		billBoard[i]->Draw();
-	for (int i = 0; i < billBoardAnim.size(); i++)
-		billBoardAnim[i]->Draw();
-	for (int i = 0; i < billBoard2D.size(); i++)
-		billBoard2D[i]->Draw();
-	// Dibujamos cada modelo que este cargado en nuestro arreglo de modelos
-	for (int i = 0; i < ourModel.size(); i++) {
-		ourModel[i]->Draw();
-	}
-	for (int i = 0; i < ourText.size(); i++) {
-		ourText[i]->Draw();
-	}
-		// Le decimos a winapi que haga el update en la ventana
-	return this;
-}
-	
-std::vector<Model*> *Scenario::getLoadedModels() {
-	return &ourModel;
-}
-std::vector<Billboard*> *Scenario::getLoadedBillboards() {
-	return &billBoard;
-}
-std::vector<Billboard2D*> *Scenario::getLoadedBillboards2D(){
-	return &billBoard2D;
-}
-std::vector<Texto*> *Scenario::getLoadedText(){
-	return &ourText;
-}
-std::vector<BillboardAnimation*> *Scenario::getLoadedBillboardsAnimation(){
-	return &billBoardAnim;
+    sky->Draw();
+    terreno->Draw();
+    for (Billboard *b : billBoard)
+        b->Draw();
+    for (BillboardAnimation *b : billBoardAnim)
+        b->Draw();
+    for (Billboard2D *b : billBoard2D)
+        b->Draw();
+    for (Model *model : ourModel)
+        model->Draw();
+    for (Texto *text : ourText)
+        text->Draw();
+    return this;
 }
 
-Model* Scenario::getMainModel() {
-	return this->camara;
-}
-void Scenario::setMainModel(Model* mainModel){
-	this->camara = mainModel;
-}
-float Scenario::getAngulo() {
-	return this->angulo;
-}
-void Scenario::setAngulo(float angulo) {
-	this->angulo = angulo;
-}
-SkyDome* Scenario::getSky() {
-	return sky;
-}
-Terreno* Scenario::getTerreno() {
-	return terreno;
-}
+std::vector<Model*> *Scenario::getLoadedModels() { return &ourModel; }
+std::vector<Billboard*> *Scenario::getLoadedBillboards() { return &billBoard; }
+std::vector<Billboard2D*> *Scenario::getLoadedBillboards2D() { return &billBoard2D; }
+std::vector<Texto*> *Scenario::getLoadedText() { return &ourText; }
+std::vector<BillboardAnimation*> *Scenario::getLoadedBillboardsAnimation() { return &billBoardAnim; }
+Model* Scenario::getMainModel() { return camara; }
+void Scenario::setMainModel(Model* mainModel) { camara = mainModel; }
+float Scenario::getAngulo() { return angulo; }
+void Scenario::setAngulo(float value) { angulo = value; }
+SkyDome* Scenario::getSky() { return sky; }
+Terreno* Scenario::getTerreno() { return terreno; }
 
 Scenario::~Scenario() {
-	if (this->sky != NULL) {
-		delete this->sky;
-		this->sky = NULL;
-	}
-	if (this->terreno != NULL) {
-		delete this->terreno;
-		this->terreno = NULL;
-	}
-	if (this->water != NULL) {
-		delete this->water;
-		this->water = NULL;
-	}
-	if (billBoard.size() > 0)
-		for (int i = 0; i < billBoard.size(); i++)
-			delete billBoard[i];
-	this->billBoard.clear();
-	if (billBoardAnim.size() > 0)
-		for (int i = 0; i < billBoardAnim.size(); i++)
-			delete billBoardAnim[i];
-	this->billBoardAnim.clear();
-	if (billBoard2D.size() > 0)
-		for (int i = 0; i < billBoard2D.size(); i++)
-			delete billBoard2D[i];
-	this->billBoard2D.clear();
-	if (ourText.size() > 0)
-		for (int i = 0; i < ourText.size(); i++)
-			if (!(ourText[i]->name.compare("FPSCounter") == 0 || ourText[i]->name.compare("Coordenadas") == 0))
-				delete ourText[i];
-	this->ourText.clear();
-	if (ourModel.size() > 0)
-		for (int i = 0; i < ourModel.size(); i++)
-			if (ourModel[i] != camara)
-			delete ourModel[i];
-	this->ourModel.clear();
+    if (sky) { delete sky; sky = NULL; }
+    if (terreno) { delete terreno; terreno = NULL; }
+    if (water) { delete water; water = NULL; }
+    for (Billboard* b : billBoard) delete b;
+    billBoard.clear();
+    for (BillboardAnimation* b : billBoardAnim) delete b;
+    billBoardAnim.clear();
+    for (Billboard2D* b : billBoard2D) delete b;
+    billBoard2D.clear();
+    for (Texto* t : ourText)
+        if (!(t->name.compare("FPSCounter") == 0 || t->name.compare("Coordenadas") == 0))
+            delete t;
+    ourText.clear();
+    for (Model* m : ourModel)
+        if (m != camara) delete m;
+    ourModel.clear();
 }
