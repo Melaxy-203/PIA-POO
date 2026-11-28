@@ -142,7 +142,7 @@ int Scenario::update() {
             monsterPos += direction * step;
             monsterPos.y = terreno->Superficie(monsterPos.x, monsterPos.z);
             monster->setNextTranslate(&monsterPos);
-            monster->setNextRotY(glm::degrees(atan2(direction.x, direction.z)) + 180.0f);
+            monster->setNextRotY(glm::degrees(std::atan2(direction.x, direction.z)) + 180.0f);
         } else {
             monster->setNextTranslate(monster->getTranslate());
         }
