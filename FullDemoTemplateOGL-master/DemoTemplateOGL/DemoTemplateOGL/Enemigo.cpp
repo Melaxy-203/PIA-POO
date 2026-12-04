@@ -76,29 +76,42 @@ bool Enemigo::estaEnConoLinterna()
 }
 
 
+
 bool Enemigo::jugadorLoEstaViendo()
 {
     Camera* camara = jugador->cameraDetails;
 
-    glm::vec3 posicionCamara = camara->getPosition();
-    glm::vec3 direccionCamara = glm::normalize(camara->getFront());
+    float yawDepuracion = camara->getYaw();
 
-    glm::vec3 direccionEnemigo = *modelo->getTranslate() - posicionCamara;
+    // Direccion horizontal real de la camara.
+    glm::vec3 direccionCamara = camara->getFront();
+    direccionCamara.y = 0.0f;
 
-    float distancia = glm::length(direccionEnemigo);
+    if (glm::length(direccionCamara) <= 0.001f)
+        return false;
 
-    if (distancia <= 0.001f)
+    direccionCamara = glm::normalize(direccionCamara);
+
+    // Direccion horizontal hacia el enemigo.
+    glm::vec3 direccionEnemigo =
+        *modelo->getTranslate() - *jugador->getTranslate();
+
+    direccionEnemigo.y = 0.0f;
+
+    if (glm::length(direccionEnemigo) <= 0.001f)
         return true;
 
     direccionEnemigo = glm::normalize(direccionEnemigo);
 
+    // Comprobar si el enemigo esta dentro del campo visual.
     float producto = glm::dot(direccionCamara, direccionEnemigo);
 
-    float mitadFOV = glm::radians(camara->getZoom() / 2.0f);
-    float limiteVision = glm::cos(mitadFOV);
+    // Campo de vision horizontal de 70 grados.
+    float limiteVision = glm::cos(glm::radians(35.0f));
 
     return producto >= limiteVision;
 }
+
 
 void Enemigo::actualizar(float deltaTime)
 {
