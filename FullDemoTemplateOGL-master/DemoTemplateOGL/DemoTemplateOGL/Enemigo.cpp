@@ -10,6 +10,30 @@ Enemigo::Enemigo(Model* modeloEnemigo, Model* modeloJugador, Terreno* terreno)
     this->terreno = terreno;
 }
 
+bool Enemigo::estaEnConoLinterna()
+{
+    Camera* camara = jugador->cameraDetails;
+
+    if (!camara->getFlashlightOn())
+        return false;
+
+    glm::vec3 posicionCamara = camara->getPosition();
+    glm::vec3 direccionLinterna = glm::normalize(camara->getFront());
+
+    glm::vec3 direccionEnemigo = *modelo->getTranslate() - posicionCamara;
+    float distancia = glm::length(direccionEnemigo);
+
+    if (distancia > alcanceLinterna || distancia <= 0.001f)
+        return false;
+
+    direccionEnemigo = glm::normalize(direccionEnemigo);
+
+    float producto = glm::dot(direccionLinterna, direccionEnemigo);
+    float limite = glm::cos(glm::radians(anguloLinterna));
+
+    return producto >= limite;
+}
+
 bool Enemigo::jugadorLoEstaViendo()
 {
     Camera* camara = jugador->cameraDetails;
