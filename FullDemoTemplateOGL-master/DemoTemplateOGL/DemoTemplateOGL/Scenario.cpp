@@ -163,8 +163,40 @@ void Scenario::InitGraph(Model *main) {
 	inicializaBillboards();
 	std::wstring prueba(L"Esta es una prueba");
 	ourText.emplace_back(new Texto(prueba, 0.30, 0, 0, SCR_HEIGHT, 0, model->cameraDetails));
-	billBoard2D.emplace_back(new Billboard2D((WCHAR*)L"billboards/awesomeface.png", 6, 6, 100, 200, 0, camara->cameraDetails));
-	scale = glm::vec3(100.0f, 100.0f, 0.0f);	// it's a bit too big for our scene, so scale it down
+	// HUD de bateria: cinco estados
+	float posX = SCR_WIDTH - 110.0f;
+	float posY = SCR_HEIGHT - 110.0f;
+
+	scale = glm::vec3(80.0f, 80.0f, 0.0f);
+
+	// 100% - 76%: cuatro barras
+	billBoard2D.emplace_back(new Billboard2D(
+		(WCHAR*)L"billboards/bateria_4.png",
+		6, 6, posX, posY, 0, camara->cameraDetails));
+	billBoard2D.back()->setScale(&scale);
+
+	// 75% - 51%: tres barras
+	billBoard2D.emplace_back(new Billboard2D(
+		(WCHAR*)L"billboards/bateria_3.png",
+		6, 6, posX, posY, 0, camara->cameraDetails));
+	billBoard2D.back()->setScale(&scale);
+
+	// 50% - 26%: dos barras
+	billBoard2D.emplace_back(new Billboard2D(
+		(WCHAR*)L"billboards/bateria_2.png",
+		6, 6, posX, posY, 0, camara->cameraDetails));
+	billBoard2D.back()->setScale(&scale);
+
+	// 25% - 1%: una barra
+	billBoard2D.emplace_back(new Billboard2D(
+		(WCHAR*)L"billboards/bateria_1.png",
+		6, 6, posX, posY, 0, camara->cameraDetails));
+	billBoard2D.back()->setScale(&scale);
+
+	// 0%: bateria vacia
+	billBoard2D.emplace_back(new Billboard2D(
+		(WCHAR*)L"billboards/bateria_0.png",
+		6, 6, posX, posY, 0, camara->cameraDetails));
 	billBoard2D.back()->setScale(&scale);
 	}
 
@@ -206,9 +238,25 @@ int Scenario::update()
 	// Primero actualizamos el escenario y la cámara.
 	Scene::update();
 
-	// Después actualizamos el comportamiento del enemigo.
+	// Actualizamos el comportamiento del enemigo.
 	if (enemigo != nullptr)
 		enemigo->actualizar(gameTime.deltaTime);
+
+	// Actualizamos el indicador de bateria.
+	int porcentaje = static_cast<int>(
+		camara->cameraDetails->getBateriaActual()
+		);
+
+	if (porcentaje >= 76)
+		bateriaHUD = 0;
+	else if (porcentaje >= 51)
+		bateriaHUD = 1;
+	else if (porcentaje >= 26)
+		bateriaHUD = 2;
+	else if (porcentaje > 0)
+		bateriaHUD = 3;
+	else
+		bateriaHUD = 4;
 
 	return -1;
 }
@@ -236,8 +284,7 @@ Scene* Scenario::Render() {
 		billBoard[i]->Draw();
 	for (int i = 0; i < billBoardAnim.size(); i++)
 		billBoardAnim[i]->Draw();
-	for (int i = 0; i < billBoard2D.size(); i++)
-		billBoard2D[i]->Draw();
+	
 	// Dibujamos cada modelo que este cargado en nuestro arreglo de modelos
 	for (int i = 0; i < ourModel.size(); i++) {
 		ourModel[i]->Draw();
@@ -245,6 +292,11 @@ Scene* Scenario::Render() {
 	for (int i = 0; i < ourText.size(); i++) {
 		ourText[i]->Draw();
 	}
+
+	// Dibujamos el indicador de bateria del HUD.
+	if (!billBoard2D.empty())
+		billBoard2D[bateriaHUD]->Draw();
+
 		// Le decimos a winapi que haga el update en la ventana
 	return this;
 }

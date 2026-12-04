@@ -200,6 +200,10 @@ bool checkInput(GameActions *actions, Scene* scene) {
         fWasDown = false;
     }
 
+    // Actualizar consumo de bateria
+    OGLobj->cameraDetails->actualizarBateria(gameTime.deltaTime);
+
+
     // Sistema de interaccion con objetos
     if (actions->action) {
         std::vector<Model*>* objetos = scene->getLoadedModels();
@@ -213,8 +217,14 @@ bool checkInput(GameActions *actions, Scene* scene) {
                 );
 
                 if (distancia < 5.0f) {
-                    objeto->setActive(false);
-                    INFO("Bateria recogida correctamente", "INTERACCION");
+
+                    if (OGLobj->cameraDetails->recargarBateria(35.0f)) {
+                        objeto->setActive(false);
+                        INFO("Bateria recogida correctamente. +35% de carga", "INTERACCION");
+                    }
+                    else {
+                        INFO("La bateria de la linterna ya esta llena", "INTERACCION");
+                    }
                 }
             }
         }

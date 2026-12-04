@@ -49,6 +49,11 @@ private:
     bool firstPerson = false;
     bool flashlightOn = false;
 
+    // Sistema de bateria de la linterna
+    float bateriaActual = 100.0f;
+    const float bateriaMaxima = 100.0f;
+    const float consumoBateria = 1.5f; // Porcentaje por segundo
+
     // calculates the front vector from the Camera's (updated) Euler Angles
     void updateCameraVectors() {
         // calculate the new Front vector
@@ -234,13 +239,54 @@ public:
         return firstPerson;
     }
 
+    // Encender o apagar la linterna
     void toggleFlashlight() {
-        flashlightOn = !flashlightOn;
+        if (flashlightOn) {
+            flashlightOn = false;
+        }
+        else if (bateriaActual > 0.0f) {
+            flashlightOn = true;
+        }
     }
 
+
+    // Consultar estado de la linterna
     bool getFlashlightOn() {
         return flashlightOn;
     }
+
+    // Consultar bateria actual
+    float getBateriaActual() {
+        return bateriaActual;
+    }
+
+    // Consumir bateria mientras esta encendida
+    void actualizarBateria(float deltaTime) {
+        if (!flashlightOn)
+            return;
+
+        // deltaTime esta expresado en milisegundos
+        bateriaActual -= consumoBateria * (deltaTime / 1000.0f);
+
+        if (bateriaActual <= 0.0f) {
+            bateriaActual = 0.0f;
+            flashlightOn = false;
+        }
+    }
+
+    // Recargar bateria. Devuelve true si pudo recargar.
+    bool recargarBateria(float cantidad) {
+        if (bateriaActual >= bateriaMaxima)
+            return false;
+
+        bateriaActual += cantidad;
+
+        if (bateriaActual > bateriaMaxima)
+            bateriaActual = bateriaMaxima;
+
+        return true;
+    }
+
 
     float getAngleAroundPlayer() { return angleAroundPlayer; }
     void calculateAngleAroundPlayer(double val) {

@@ -2,6 +2,7 @@
 #include "Enemigo.h"
 #include <glm/gtc/constants.hpp>
 #include <cmath>
+#include <iostream>
 
 Enemigo::Enemigo(Model* modeloEnemigo, Model* modeloJugador, Terreno* terreno)
 {
@@ -10,17 +11,37 @@ Enemigo::Enemigo(Model* modeloEnemigo, Model* modeloJugador, Terreno* terreno)
     this->terreno = terreno;
 }
 
+
 bool Enemigo::estaEnConoLinterna()
 {
     Camera* camara = jugador->cameraDetails;
 
+    static bool debugRegistrado = false;
+
     if (!camara->getFlashlightOn())
+    {
+        debugRegistrado = false;
+        return false;
+    }
+
+    // Usamos la posicion del jugador como origen.
+    glm::vec3 posicionJugador = *jugador->getTranslate();
+
+    // Direccion horizontal hacia donde mira la camara.
+    glm::vec3 direccionLinterna = camara->getFront();
+    direccionLinterna.y = 0.0f;
+
+    if (glm::length(direccionLinterna) <= 0.001f)
         return false;
 
-    glm::vec3 posicionCamara = camara->getPosition();
-    glm::vec3 direccionLinterna = glm::normalize(camara->getFront());
+    direccionLinterna = glm::normalize(direccionLinterna);
 
-    glm::vec3 direccionEnemigo = *modelo->getTranslate() - posicionCamara;
+    // Direccion horizontal hacia el enemigo.
+    glm::vec3 direccionEnemigo =
+        *modelo->getTranslate() - posicionJugador;
+
+    direccionEnemigo.y = 0.0f;
+
     float distancia = glm::length(direccionEnemigo);
 
     if (distancia > alcanceLinterna || distancia <= 0.001f)
@@ -28,11 +49,32 @@ bool Enemigo::estaEnConoLinterna()
 
     direccionEnemigo = glm::normalize(direccionEnemigo);
 
+    // Comprobamos si el enemigo esta dentro del angulo de la linterna.
     float producto = glm::dot(direccionLinterna, direccionEnemigo);
+
+    std::cout << "Linterna X: " << direccionLinterna.x
+        << " | Linterna Z: " << direccionLinterna.z
+        << " | Enemigo X: " << direccionEnemigo.x
+        << " | Enemigo Z: " << direccionEnemigo.z
+        << std::endl;
+
     float limite = glm::cos(glm::radians(anguloLinterna));
+
+    if (!debugRegistrado)
+    {
+        INFO(
+            "Distancia: " + std::to_string(distancia) +
+            " | Producto: " + std::to_string(producto) +
+            " | Limite: " + std::to_string(limite),
+            "DEBUG LINTERNA"
+        );
+
+        debugRegistrado = true;
+    }
 
     return producto >= limite;
 }
+
 
 bool Enemigo::jugadorLoEstaViendo()
 {

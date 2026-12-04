@@ -33,6 +33,7 @@ private:
 	float animacion = 0;
 	std::vector<Texto*> ourText;
 	Enemigo* enemigo = nullptr;
+	int bateriaHUD = 0;
 
 public:
 	Scenario(Camera *cam);
