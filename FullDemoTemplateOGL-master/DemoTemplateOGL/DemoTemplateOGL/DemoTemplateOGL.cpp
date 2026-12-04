@@ -188,6 +188,38 @@ bool checkInput(GameActions *actions, Scene* scene) {
         KeysEvents(actions);
     }
     Model* OGLobj = scene->getMainModel();
+
+    // Alternar linterna con F (una vez por pulsación)
+    static bool fWasDown = false;
+
+    if (KEYS[input.F] && !fWasDown) {
+        OGLobj->cameraDetails->toggleFlashlight();
+        fWasDown = true;
+    }
+    else if (!KEYS[input.F]) {
+        fWasDown = false;
+    }
+
+    // Sistema de interaccion con objetos
+    if (actions->action) {
+        std::vector<Model*>* objetos = scene->getLoadedModels();
+
+        for (Model* objeto : *objetos) {
+            if (objeto->name == "BateriaPrueba" && objeto->getActive()) {
+
+                float distancia = glm::distance(
+                    *OGLobj->getTranslate(),
+                    *objeto->getTranslate()
+                );
+
+                if (distancia < 5.0f) {
+                    objeto->setActive(false);
+                    INFO("Bateria recogida correctamente", "INTERACCION");
+                }
+            }
+        }
+    }
+
     if (actions->displayHitboxStats){
         showHitbox = !showHitbox;
         showStats = !showStats;

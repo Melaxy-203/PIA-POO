@@ -47,6 +47,7 @@ private:
     glm::mat4 view;
     float characterHeight = 0;
     bool firstPerson = false;
+    bool flashlightOn = false;
 
     // calculates the front vector from the Camera's (updated) Euler Angles
     void updateCameraVectors() {
@@ -232,6 +233,15 @@ public:
     bool getFirstPerson() {
         return firstPerson;
     }
+
+    void toggleFlashlight() {
+        flashlightOn = !flashlightOn;
+    }
+
+    bool getFlashlightOn() {
+        return flashlightOn;
+    }
+
     float getAngleAroundPlayer() { return angleAroundPlayer; }
     void calculateAngleAroundPlayer(double val) {
         angleAroundPlayer -= val * 0.5;

@@ -143,7 +143,9 @@ void Scenario::InitGraph(Model *main) {
 //	model->setTranslate(&translate);
 //	ourModel.emplace_back(model);
 	model = new Model("models/backpack/backpack.obj", main->cameraDetails, false, false);
+	model->name = "BateriaPrueba";
 	translate = glm::vec3(20.0f, terreno->Superficie(20.0f, 0.0f) + 2, 0.0f);
+	
 	scale = glm::vec3(1.0f, 1.0f, 1.0f);	// it's a bit too big for our scene, so scale it down
 	model->setTranslate(&translate);
 	model->setNextTranslate(&translate);

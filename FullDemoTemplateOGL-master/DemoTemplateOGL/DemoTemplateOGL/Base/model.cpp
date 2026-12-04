@@ -113,6 +113,22 @@ void Model::prepShader(Shader& gpuDemo, ModelAttributes& attributes) {
     gpuDemo.setVec3("light.position", lightPos);
     gpuDemo.setVec3("viewPos", cameraDetails->getPosition());
 
+    // Datos de la linterna
+    gpuDemo.setBool(
+        "flashlightEnabled",
+        cameraDetails->getFlashlightOn()
+    );
+
+    gpuDemo.setVec3(
+        "flashlightPosition",
+        cameraDetails->getPosition()
+    );
+
+    gpuDemo.setVec3(
+        "flashlightDirection",
+        cameraDetails->getFront()
+    );
+
     // view/projection transformations
     gpuDemo.setMat4("projection", cameraDetails->getProjection());
     gpuDemo.setMat4("view", cameraDetails->getView());

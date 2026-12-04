@@ -59,6 +59,12 @@ bool KeysEvents(GameActions *actions){
 		actions->displayHitboxStats = !actions->displayHitboxStats;
 		KEYS[input.C] = false;
 	}
+
+	if (KEYS[input.E]) {
+		actions->action = true;
+		KEYS[input.E] = false;
+	}
+
 	if (KEYS[input.D]) {
 		if (KEYS[KEYB_HMOVEMENT])
 			actions->hAdvance = -1;
