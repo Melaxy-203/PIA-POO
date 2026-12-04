@@ -13,7 +13,7 @@ private:
     Terreno* terreno;
 
     float velocidad = 0.8f;
-    float distanciaAtaque = 5.0f;
+    float distanciaAtaque = 1.5f;
 
     float tiempoAturdido = 0.0f;
     float duracionAturdimiento = 2.0f;

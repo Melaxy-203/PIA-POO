@@ -52,65 +52,40 @@ bool Enemigo::estaEnConoLinterna()
     // Comprobamos si el enemigo esta dentro del angulo de la linterna.
     float producto = glm::dot(direccionLinterna, direccionEnemigo);
 
-    std::cout << "Linterna X: " << direccionLinterna.x
-        << " | Linterna Z: " << direccionLinterna.z
-        << " | Enemigo X: " << direccionEnemigo.x
-        << " | Enemigo Z: " << direccionEnemigo.z
-        << std::endl;
-
     float limite = glm::cos(glm::radians(anguloLinterna));
 
-    if (!debugRegistrado)
-    {
-        INFO(
-            "Distancia: " + std::to_string(distancia) +
-            " | Producto: " + std::to_string(producto) +
-            " | Limite: " + std::to_string(limite),
-            "DEBUG LINTERNA"
-        );
-
-        debugRegistrado = true;
-    }
 
     return producto >= limite;
 }
 
 
-
 bool Enemigo::jugadorLoEstaViendo()
 {
     Camera* camara = jugador->cameraDetails;
-
-    float yawDepuracion = camara->getYaw();
-
-    // Direccion horizontal real de la camara.
-    glm::vec3 direccionCamara = camara->getFront();
-    direccionCamara.y = 0.0f;
-
-    if (glm::length(direccionCamara) <= 0.001f)
+    if (camara == nullptr)
         return false;
 
-    direccionCamara = glm::normalize(direccionCamara);
+    // Tomamos la posicion del enemigo (un poco arriba de los pies para apuntar al centro/torso)
+    glm::vec3 posEnemigo = *modelo->getTranslate() + glm::vec3(0.0f, 1.5f, 0.0f);
 
-    // Direccion horizontal hacia el enemigo.
-    glm::vec3 direccionEnemigo =
-        *modelo->getTranslate() - *jugador->getTranslate();
+    // Proyectamos la posicion al espacio de la camara (Clip Space)
+    glm::vec4 clipSpace = camara->getProjection() * camara->getView() * glm::vec4(posEnemigo, 1.0f);
 
-    direccionEnemigo.y = 0.0f;
+    // Si w <= 0, el enemigo esta detras de la camara
+    if (clipSpace.w <= 0.0f)
+        return false;
 
-    if (glm::length(direccionEnemigo) <= 0.001f)
-        return true;
+    // Convertimos a Normalized Device Coordinates (NDC: -1 a 1 en X, Y, Z)
+    glm::vec3 ndc = glm::vec3(clipSpace) / clipSpace.w;
 
-    direccionEnemigo = glm::normalize(direccionEnemigo);
+    // Si esta dentro de [-1, 1] en X e Y (y dentro del rango de profundidad), esta en pantalla
+    bool enPantallaX = (ndc.x >= -1.0f && ndc.x <= 1.0f);
+    bool enPantallaY = (ndc.y >= -1.0f && ndc.y <= 1.0f);
+    bool enPantallaZ = (ndc.z >= -1.0f && ndc.z <= 1.0f);
 
-    // Comprobar si el enemigo esta dentro del campo visual.
-    float producto = glm::dot(direccionCamara, direccionEnemigo);
-
-    // Campo de vision horizontal de 70 grados.
-    float limiteVision = glm::cos(glm::radians(35.0f));
-
-    return producto >= limiteVision;
+    return enPantallaX && enPantallaY && enPantallaZ;
 }
+
 
 
 void Enemigo::actualizar(float deltaTime)
@@ -148,6 +123,7 @@ void Enemigo::actualizar(float deltaTime)
     // excepto cuando está demasiado cerca.
     if (distancia > distanciaAtaque && jugadorLoEstaViendo())
         return;
+
 
     direccion = glm::normalize(direccion);
 
