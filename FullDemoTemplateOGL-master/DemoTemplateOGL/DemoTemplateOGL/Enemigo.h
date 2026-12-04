@@ -12,8 +12,15 @@ private:
     Model* jugador;
     Terreno* terreno;
 
-    float velocidad = 2.0f;
+    float velocidad = 0.8f;
     float distanciaAtaque = 5.0f;
+
+    float tiempoAturdido = 0.0f;
+    float duracionAturdimiento = 2.0f;
+    float alcanceLinterna = 15.0f;
+    float anguloLinterna = 25.0f;
+
+    bool estaEnConoLinterna();
 
     bool jugadorLoEstaViendo();
 

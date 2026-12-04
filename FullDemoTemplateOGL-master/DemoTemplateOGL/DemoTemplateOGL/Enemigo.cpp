@@ -43,8 +43,6 @@ void Enemigo::actualizar(float deltaTime)
     glm::vec3 posicionJugador = *jugador->getTranslate();
 
     glm::vec3 direccion = posicionJugador - posicionEnemigo;
-
-    // Por ahora el enemigo se mueve solamente en el plano XZ.
     direccion.y = 0.0f;
 
     float distancia = glm::length(direccion);
@@ -52,7 +50,22 @@ void Enemigo::actualizar(float deltaTime)
     if (distancia <= 0.001f)
         return;
 
-    // Si el jugador lo está viendo, se detiene,
+    // Si la linterna apunta al enemigo, lo aturde.
+    if (estaEnConoLinterna())
+        tiempoAturdido = duracionAturdimiento;
+
+    // El aturdimiento tiene prioridad incluso a corta distancia.
+    if (tiempoAturdido > 0.0f)
+    {
+        tiempoAturdido -= static_cast<float>(deltaTime / 1000.0);
+
+        if (tiempoAturdido < 0.0f)
+            tiempoAturdido = 0.0f;
+
+        return;
+    }
+
+    // Si el jugador lo observa, se detiene,
     // excepto cuando está demasiado cerca.
     if (distancia > distanciaAtaque && jugadorLoEstaViendo())
         return;
