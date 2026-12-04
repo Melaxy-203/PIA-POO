@@ -33,6 +33,7 @@ uniform int textureSample = 1;
 uniform sampler2D texture_diffuse1;
 uniform vec4 color;
 
+
 void main()
 {
     vec3 norm = normalize(Normal);
@@ -51,38 +52,46 @@ void main()
 
     vec3 result = ambient + diffuse + specular;
 
-    // Linterna: reflector que sigue la cámara
-    if (flashlightEnabled) {
+    // Linterna
+    if (flashlightEnabled)
+    {
         vec3 spotDirection = normalize(flashlightDirection);
         vec3 fragmentDirection = normalize(FragPos - flashlightPosition);
 
         float theta = dot(fragmentDirection, spotDirection);
 
-        float innerCutOff = cos(radians(12.5));
-        float outerCutOff = cos(radians(17.5));
+        // Cono de luz con borde suave
+        float innerCutOff = cos(radians(25.0));
+        float outerCutOff = cos(radians(38.0));
 
-        float intensity = clamp(
-            (theta - outerCutOff) / (innerCutOff - outerCutOff),
-            0.0,
-            1.0
-        );
+        float intensity = smoothstep(outerCutOff, innerCutOff, theta);
 
+        // Atenuación por distancia
         float distanceToFragment = length(flashlightPosition - FragPos);
+
         float attenuation = 1.0 / (
-            1.0 + 0.09 * distanceToFragment
-            + 0.032 * distanceToFragment * distanceToFragment
+            1.0 +
+            0.035 * distanceToFragment +
+            0.004 * distanceToFragment * distanceToFragment
         );
 
+        // Iluminación según la orientación de la superficie
         vec3 spotLightDir = normalize(flashlightPosition - FragPos);
         float spotDiffuseFactor = max(dot(norm, spotLightDir), 0.0);
 
-        vec3 spotDiffuse = vec3(1.0) * spotDiffuseFactor
-                         * intensity * attenuation;
+        // Luz blanca ligeramente cálida
+        vec3 spotDiffuse = vec3(1.0, 0.96, 0.88)
+            * spotDiffuseFactor
+            * intensity
+            * attenuation
+            * 3.0;
 
         result += spotDiffuse;
     }
 
-    if (textureSample == 1) {
+    // Resultado final
+    if (textureSample == 1)
+    {
         vec4 texColor = texture(texture_diffuse1, TexCoords);
 
         if (texColor.a < 0.1)
@@ -90,7 +99,8 @@ void main()
 
         FragColor = vec4(result, 1.0) * texColor;
     }
-    else {
+    else
+    {
         FragColor = vec4(result, 1.0);
     }
 }

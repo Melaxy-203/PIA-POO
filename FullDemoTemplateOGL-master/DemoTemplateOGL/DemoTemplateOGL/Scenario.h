@@ -17,6 +17,7 @@
 #include "Texto.h"
 #include "Billboard2D.h"
 #include "CollitionBox.h"
+#include "Enemigo.h"
 
 class Scenario : public Scene {
 private:
@@ -31,10 +32,13 @@ private:
 	float angulo;
 	float animacion = 0;
 	std::vector<Texto*> ourText;
+	Enemigo* enemigo = nullptr;
+
 public:
 	Scenario(Camera *cam);
 	Scenario(Model *camIni);
 	void InitGraph(Model *main);
+	int update() override;
 
 	void inicializaBillboards();
 

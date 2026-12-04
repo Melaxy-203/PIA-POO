@@ -73,6 +73,7 @@ void Scenario::InitGraph(Model *main) {
 	model->setScale(&scale);
 	model->setNextRotY(90);
 	ourModel.emplace_back(model);
+	enemigo = new Enemigo(model, main, terreno);
 	try{
 		std::vector<Animation> animations = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
 		std::vector<Animation> animation = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
@@ -200,6 +201,18 @@ void Scenario::inicializaBillboards() {
 	billBoardAnim.emplace_back(billBoardAnimated);
 }
 
+int Scenario::update()
+{
+	// Primero actualizamos el escenario y la cámara.
+	Scene::update();
+
+	// Después actualizamos el comportamiento del enemigo.
+	if (enemigo != nullptr)
+		enemigo->actualizar(gameTime.deltaTime);
+
+	return -1;
+}
+
 	//el metodo render toma el dispositivo sobre el cual va a dibujar
 	//y hace su tarea ya conocida
 Scene* Scenario::Render() {
@@ -272,6 +285,13 @@ Terreno* Scenario::getTerreno() {
 }
 
 Scenario::~Scenario() {
+
+	if (enemigo != nullptr)
+	{
+		delete enemigo;
+		enemigo = nullptr;
+	}
+
 	if (this->sky != NULL) {
 		delete this->sky;
 		this->sky = NULL;
