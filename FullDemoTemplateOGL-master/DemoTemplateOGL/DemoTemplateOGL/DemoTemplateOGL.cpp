@@ -116,11 +116,42 @@ int startGameEngine(void *ptrMsg){
     //5, ye - 1,-5
     //MainModel *model = new MainModel(hWnd, "models/Cube.obj", translate);
     Camera* camera = Camera::getInstance();
-    Model* model = new Model("models/BaseSpiderman/BaseSpiderman.obj", translate, camera);
+    Model* model = new Model("models/Protagonista/personaje.fbx", translate, camera);
+
+    std::vector<Animator> animaciones;
+
+    // Cargar Idle
+    auto idle = Animation::loadAllAnimations(
+        "models/Protagonista/Idle.fbx",
+        model->GetBoneInfoMap(),
+        model->getBonesInfo(),
+        model->GetBoneCount()
+    );
+
+    for (Animation& anim : idle)
+        animaciones.emplace_back(anim);
+
+    // Cargar Walk / Run
+    auto walk = Animation::loadAllAnimations(
+        "models/Protagonista/personajeRun.fbx",
+        model->GetBoneInfoMap(),
+        model->getBonesInfo(),
+        model->GetBoneCount()
+    );
+
+    for (Animation& anim : walk)
+        animaciones.emplace_back(anim);
+
+    // Registrar las animaciones en el modelo
+    model->setAnimator(animaciones);
+
+    // Empezar con Idle
+    model->setAnimation(0);
+
     model->setTranslate(&translate);
     camera->setFront(v);
     camera->setCharacterHeight(4.0);
-    scale = glm::vec3(1.0f, 1.0f, 1.0f);	// it's a bit too big for our scene, so scale it down
+    scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
     model->setScale(&scale);
     model->setTranslate(&translate);
     Texto *fps = NULL;
@@ -182,12 +213,25 @@ int startGameEngine(void *ptrMsg){
 
 bool checkInput(GameActions *actions, Scene* scene) {
     bool changeAnimation = false;
+
     if (gamePadEvents(actions)){
     } else {
         mouseActions();
         KeysEvents(actions);
     }
     Model* OGLobj = scene->getMainModel();
+
+    // Detectar si el jugador se está moviendo
+    changeAnimation = (
+        actions->advance != 0 ||
+        actions->hAdvance != 0
+        );
+
+    // Cambiar entre Idle y Walk
+    if (changeAnimation)
+        OGLobj->setAnimation(1);
+    else
+        OGLobj->setAnimation(0);
 
     // Alternar linterna con F (una vez por pulsación)
     static bool fWasDown = false;
@@ -219,12 +263,9 @@ bool checkInput(GameActions *actions, Scene* scene) {
                 if (distancia < 5.0f) {
 
                     if (OGLobj->cameraDetails->recargarBateria(35.0f)) {
-                        objeto->setActive(false);
-                        INFO("Bateria recogida correctamente. +35% de carga", "INTERACCION");
+                        objeto->setActive(false); 
                     }
-                    else {
-                        INFO("La bateria de la linterna ya esta llena", "INTERACCION");
-                    }
+                    
                 }
             }
         }

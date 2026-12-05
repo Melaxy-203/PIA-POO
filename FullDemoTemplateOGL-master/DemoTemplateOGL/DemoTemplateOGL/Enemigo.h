@@ -20,6 +20,9 @@ private:
     float alcanceLinterna = 15.0f;
     float anguloLinterna = 25.0f;
 
+    float tiempoCooldownStun = 0.0f;
+    float duracionCooldownStun = 5.0f; // Segundos antes de poder aturdirlo de nuevo
+
     bool estaEnConoLinterna();
 
     bool jugadorLoEstaViendo();

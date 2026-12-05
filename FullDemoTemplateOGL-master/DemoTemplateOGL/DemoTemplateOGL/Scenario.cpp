@@ -158,6 +158,20 @@ void Scenario::InitGraph(Model *main) {
 	model->setNextTranslate(model->getTranslate());
 	model->setScale(&scale);
 	ourModel.emplace_back(model);
+
+	//Arboles
+
+	//// Primer arbol del bosque
+	//model = new Model("models/Arboles/arbol1.fbx", main->cameraDetails);
+
+	//translate = glm::vec3(-25.0f, terreno->Superficie(-25.0f, -25.0f), -25.0f);
+	//scale = glm::vec3(1.0f, 1.0f, 1.0f);
+
+	//model->setTranslate(&translate);
+	//model->setNextTranslate(&translate);
+	//model->setScale(&scale);
+
+	//ourModel.emplace_back(model);
 	
 
 	inicializaBillboards();
@@ -200,38 +214,57 @@ void Scenario::InitGraph(Model *main) {
 	billBoard2D.back()->setScale(&scale);
 	}
 
-void Scenario::inicializaBillboards() {
-	float ye = terreno->Superficie(0, 0) + 3;
-	Billboard *arbol = new Billboard((WCHAR*)L"billboards/Arbol.png", 6, 6, 0, ye, 0, camara->cameraDetails);
-	billBoard.emplace_back(arbol);
-	ModelAttributes mAttr;
-	glm::vec3 pos(5, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
-	pos = glm::vec3(10, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
-	pos = glm::vec3(-10, ye, 0);
-	mAttr.setTranslate(&pos);
-	arbol->getModelAttributes()->push_back(mAttr);
 
-	ye = terreno->Superficie(-9, -15) + 4;
-	billBoard.emplace_back(new Billboard((WCHAR*)L"billboards/Arbol3.png", 8, 8, -9, ye, -15, camara->cameraDetails));
+	void Scenario::inicializaBillboards() {
 
-	BillboardAnimation *billBoardAnimated = new BillboardAnimation();
-	ye = terreno->Superficie(5, -5) + 3;
-	for (int frameArbol = 1; frameArbol < 4; frameArbol++){
-		wchar_t textura[50] = {L"billboards/Arbol"};
-		if (frameArbol != 1){
-			wchar_t convert[25];
-			swprintf(convert, 25, L"%d", frameArbol);
-			wcscat_s(textura, 50, convert);
+		// Creamos un arbol reutilizable por cada textura.
+		Billboard* arbol1 = new Billboard(
+			(WCHAR*)L"billboards/Arbol.png",
+			9, 13, 0, 0, 0,
+			camara->cameraDetails
+		);
+
+		Billboard* arbol2 = new Billboard(
+			(WCHAR*)L"billboards/Arbol3.png",
+			11, 15, 0, 0, 0,
+			camara->cameraDetails
+		);
+
+		billBoard.emplace_back(arbol1);
+		billBoard.emplace_back(arbol2);
+
+		// Agrega posiciones al arbol.
+		auto agregarPosicion = [&](Billboard* arbol, float x, float z) {
+
+			float ye = terreno->Superficie(x, z) + 5.0f;
+
+			ModelAttributes mAttr;
+			glm::vec3 pos(x, ye, z);
+
+			mAttr.setTranslate(&pos);
+			arbol->getModelAttributes()->push_back(mAttr);
+			};
+
+		// Distribucion del bosque.
+		for (int x = -180; x <= 180; x += 40) {
+
+			for (int z = -180; z <= 180; z += 40) {
+
+				// Dejamos algunas zonas libres.
+				if ((x > -40 && x < 40) &&
+					(z > -40 && z < 40))
+					continue;
+
+				int tipo = (abs(x + z) / 40) % 2;
+
+				if (tipo == 0)
+					agregarPosicion(arbol1, x, z);
+				else
+					agregarPosicion(arbol2, x, z);
+			}
 		}
-		wcscat_s(textura, 50, L".png");
-		billBoardAnimated->pushFrame(new Billboard((WCHAR*)textura, 6, 6, 5, ye, -5, camara->cameraDetails));		
 	}
-	billBoardAnim.emplace_back(billBoardAnimated);
-}
+
 
 int Scenario::update()
 {
@@ -299,6 +332,7 @@ Scene* Scenario::Render() {
 
 		// Le decimos a winapi que haga el update en la ventana
 	return this;
+
 }
 	
 std::vector<Model*> *Scenario::getLoadedModels() {

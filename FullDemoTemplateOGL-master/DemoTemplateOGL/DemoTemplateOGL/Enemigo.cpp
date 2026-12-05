@@ -93,6 +93,39 @@ void Enemigo::actualizar(float deltaTime)
     if (modelo == nullptr || jugador == nullptr || terreno == nullptr)
         return;
 
+    float dtSegundos = static_cast<float>(deltaTime / 1000.0);
+
+    // 1. Reducir el cooldown si está activo
+    if (tiempoCooldownStun > 0.0f)
+    {
+        tiempoCooldownStun -= dtSegundos;
+        if (tiempoCooldownStun < 0.0f)
+            tiempoCooldownStun = 0.0f;
+    }
+
+    // 2. Si está aturdido, descontar el tiempo y no moverse
+    if (tiempoAturdido > 0.0f)
+    {
+        tiempoAturdido -= dtSegundos;
+        if (tiempoAturdido < 0.0f)
+            tiempoAturdido = 0.0f;
+
+        return;
+    }
+
+    // 3. Intentar aplicar stun solo si no hay cooldown activo
+    if (tiempoCooldownStun <= 0.0f && estaEnConoLinterna())
+    {
+        tiempoAturdido = duracionAturdimiento; // 2.0f segundos
+        tiempoCooldownStun = duracionCooldownStun; // 5.0f segundos (2s de stun + 3s extra de inmunidad)
+
+        // Apagar la linterna como feedback de que el stun fue exitoso
+        if (jugador->cameraDetails->getFlashlightOn())
+            jugador->cameraDetails->toggleFlashlight();
+
+        return;
+    }
+
     glm::vec3 posicionEnemigo = *modelo->getTranslate();
     glm::vec3 posicionJugador = *jugador->getTranslate();
 
@@ -100,41 +133,17 @@ void Enemigo::actualizar(float deltaTime)
     direccion.y = 0.0f;
 
     float distancia = glm::length(direccion);
-
     if (distancia <= 0.001f)
         return;
 
-    // Si la linterna apunta al enemigo, lo aturde.
-    if (estaEnConoLinterna())
-        tiempoAturdido = duracionAturdimiento;
-
-    // El aturdimiento tiene prioridad incluso a corta distancia.
-    if (tiempoAturdido > 0.0f)
-    {
-        tiempoAturdido -= static_cast<float>(deltaTime / 1000.0);
-
-        if (tiempoAturdido < 0.0f)
-            tiempoAturdido = 0.0f;
-
+    // Si el jugador lo observa (sin la restricción de distancia), se detiene
+    if (jugadorLoEstaViendo())
         return;
-    }
-
-    // Si el jugador lo observa, se detiene,
-    // excepto cuando está demasiado cerca.
-    if (distancia > distanciaAtaque && jugadorLoEstaViendo())
-        return;
-
 
     direccion = glm::normalize(direccion);
-
     float avance = velocidad * (deltaTime / 100.0f);
-
     posicionEnemigo += direccion * avance;
-
-    posicionEnemigo.y = terreno->Superficie(
-        posicionEnemigo.x,
-        posicionEnemigo.z
-    );
+    posicionEnemigo.y = terreno->Superficie(posicionEnemigo.x, posicionEnemigo.z);
 
     modelo->setTranslate(&posicionEnemigo);
     modelo->setNextTranslate(&posicionEnemigo);
