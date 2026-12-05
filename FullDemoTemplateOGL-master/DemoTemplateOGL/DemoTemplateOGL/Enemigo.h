@@ -31,6 +31,7 @@ public:
     Enemigo(Model* modeloEnemigo, Model* modeloJugador, Terreno* terreno);
 
     void actualizar(float deltaTime);
+    void actualizarAnimacion(bool pausada);
 };
 
 #endif

@@ -11,10 +11,17 @@ Animator::~Animator(){
 	
 void Animator::UpdateAnimation(float dt, glm::mat4 parentTransform) {
     m_DeltaTime = dt;
-    float ticksPerSecond = m_CurrentAnimation.GetTicksPerSecond() != 0 ?
-                            m_CurrentAnimation.GetTicksPerSecond() : 25.0f;
-    m_CurrentTime += ticksPerSecond * dt;
-    m_CurrentTime = fmod(m_CurrentTime, m_CurrentAnimation.GetDuration());
+
+    // Solo avanzar la animación si no está pausada
+    if (!m_Paused) {
+        float ticksPerSecond = m_CurrentAnimation.GetTicksPerSecond() != 0 ?
+            m_CurrentAnimation.GetTicksPerSecond() : 25.0f;
+
+        m_CurrentTime += ticksPerSecond * dt;
+        m_CurrentTime = fmod(m_CurrentTime, m_CurrentAnimation.GetDuration());
+    }
+
+    // Mantener la pose actual incluso cuando está pausada
     CalculateBoneTransform(&m_CurrentAnimation.GetRootNode(), parentTransform);
 }
 	
@@ -68,4 +75,8 @@ void Animator::setAnimation(Animation& Animation){
 
 Animation &Animator::getAnimation(){
     return m_CurrentAnimation;
+}
+
+void Animator::setPaused(bool paused) {
+    m_Paused = paused;
 }

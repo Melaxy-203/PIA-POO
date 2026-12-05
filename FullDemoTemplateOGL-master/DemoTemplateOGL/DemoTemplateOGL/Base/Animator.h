@@ -23,10 +23,13 @@ public:
     void setAnimation(Animation& Animation);
     Animation &getAnimation();
 
+    void setPaused(bool paused);
+
 private:
     glm::mat4 m_FinalBoneMatrices[MAX_MODEL_BONES];
     Animation m_CurrentAnimation;
     double m_CurrentTime = 0.0;
     double m_DeltaTime = 0.0;
+    bool m_Paused = false;
 };
 #endif

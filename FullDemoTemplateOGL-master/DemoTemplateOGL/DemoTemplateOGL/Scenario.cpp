@@ -65,23 +65,43 @@ void Scenario::InitGraph(Model *main) {
 	pez->setTranslate(&translate, pez->getModelAttributes()->size()-1);
 	pez->setNextTranslate(&translate, pez->getModelAttributes()->size()-1);
 
-	model = new Model("models/dancing_vampire/dancing_vampire.dae", main->cameraDetails);
-	translate = glm::vec3(0.0f, terreno->Superficie(0.0f, 60.0f), 60.0f);
-	scale = glm::vec3(0.02f, 0.02f, 0.02f);	// it's a bit too big for our scene, so scale it down
+	//Enemigo
+
+	model = new Model("models/Enemigo/scp.fbx", main->cameraDetails);
+
+	translate = glm::vec3(
+		0.0f,
+		terreno->Superficie(0.0f, 60.0f),
+		60.0f
+	);
+
+	scale = glm::vec3(0.02f, 0.02f, 0.02f);
+
 	model->setTranslate(&translate);
 	model->setNextTranslate(&translate);
 	model->setScale(&scale);
 	model->setNextRotY(90);
+
 	ourModel.emplace_back(model);
+
 	enemigo = new Enemigo(model, main, terreno);
-	try{
-		std::vector<Animation> animations = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
-		std::vector<Animation> animation = Animation::loadAllAnimations("models/dancing_vampire/dancing_vampire.dae", model->GetBoneInfoMap(), model->getBonesInfo(), model->GetBoneCount());
-		std::move(animation.begin(), animation.end(), std::back_inserter(animations));
+
+	try {
+		std::vector<Animation> animations =
+			Animation::loadAllAnimations(
+				"models/Enemigo/scp-run.fbx",
+				model->GetBoneInfoMap(),
+				model->getBonesInfo(),
+				model->GetBoneCount()
+			);
+
 		for (Animation animation : animations)
 			model->setAnimator(Animator(animation));
-		model->setAnimation(1);
-	}catch(...){
+
+		model->setAnimation(0);
+
+	}
+	catch (...) {
 		ERRORL("Could not load animation!", "ANIMACION");
 	}
 

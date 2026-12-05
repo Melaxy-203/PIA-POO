@@ -136,9 +136,15 @@ void Enemigo::actualizar(float deltaTime)
     if (distancia <= 0.001f)
         return;
 
-    // Si el jugador lo observa (sin la restricción de distancia), se detiene
+    // Si el jugador lo observa, se detiene y pausa su animación
     if (jugadorLoEstaViendo())
+    {
+        actualizarAnimacion(true);
         return;
+    }
+
+    // Si deja de observarlo, reanuda la animación
+    actualizarAnimacion(false);
 
     direccion = glm::normalize(direccion);
     float avance = velocidad * (deltaTime / 100.0f);
@@ -147,4 +153,12 @@ void Enemigo::actualizar(float deltaTime)
 
     modelo->setTranslate(&posicionEnemigo);
     modelo->setNextTranslate(&posicionEnemigo);
+}
+
+void Enemigo::actualizarAnimacion(bool pausada)
+{
+    if (modelo == nullptr || modelo->getAnimator().empty())
+        return;
+
+    modelo->getAnimator()[0].setPaused(pausada);
 }
